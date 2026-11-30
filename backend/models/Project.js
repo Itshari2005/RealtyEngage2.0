@@ -20,36 +20,53 @@ const projectSchema = new mongoose.Schema(
       default: "upcoming",
     },
     features: {
-      type: [String], 
+      type: [String],
     },
 
     price: {
-      type: Number, 
-      required: true
+      type: Number,
+      required: true,
+      min: [1, "Project price must be greater than zero"],
+      validate: {
+        validator: Number.isFinite,
+        message: "Invalid project price",
+      },
     },
 
-    minDownPayment:{
+    minDownPayment: {
       type: Number,
       default: 0,
+      min: [0, "Down payment cannot be negative"],
+      validate: {
+        validator: function (value) {
+          return Number.isFinite(value) && value <= this.price;
+        },
+        message: "Down payment cannot exceed project price",
+      },
     },
 
-    emiMonths:{
+    emiMonths: {
       type: Number,
       default: 12,
+      min: [1, "EMI duration must be at least 1 month"],
+      validate: {
+        validator: Number.isInteger,
+        message: "EMI duration must be a whole number",
+      },
     },
 
     location: {
       type: String,
     },
     image: {
-      type: String, 
+      type: String,
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Project = mongoose.model("Project", projectSchema);

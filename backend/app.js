@@ -18,7 +18,13 @@ import botRoutes from "./routes/botRoutes.js"
 const app = express();
 // Middlewares
 app.use(express.json());
-app.use(cors());
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "https://realty-engage-f7v1nmcp3-hari-prashath-m-gs-projects.vercel.app"
+  ],
+  credentials: true
+}));
 app.use(morgan("dev"));
 
 // Routes

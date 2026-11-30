@@ -17,7 +17,7 @@ export const chatWithBot = async (req, res) => {
     }
 
     // ─── Fetch all customer data from MongoDB ───
-    const user = await User.findById(userId).select("name email number");
+    const user = await User.findById(userId).select("name");
 
     const payments = await Payment.find({ customer: userId })
       .populate("project", "name location price")
@@ -47,10 +47,7 @@ export const chatWithBot = async (req, res) => {
     const customerContext = `
 CUSTOMER INFORMATION:
 - Name: ${user?.name || "N/A"}
-- Email: ${user?.email || "N/A"}
-- Phone: ${user?.number || "N/A"}
 
-═══════════════════════════════════════
 AVAILABLE PROJECTS (${projects.length} total):
 ${projects
   .map(
@@ -67,7 +64,6 @@ ${projects
   )
   .join("\n\n")}
 
-═══════════════════════════════════════
 CUSTOMER PAYMENTS (${payments.length} total):
 ${
   payments.length === 0
@@ -114,7 +110,6 @@ ${
           (m, i) =>
             `${i + 1}. Category: ${m.category || "N/A"}
    - Issue: ${m.issueDescription}
-   - Address: ${m.customerAddress}
    - Status: ${m.status}
    - Submitted: ${new Date(m.createdAt).toLocaleDateString()}
    - Assigned At: ${m.assignedAt ? new Date(m.assignedAt).toLocaleDateString() : "Not yet assigned"}
@@ -194,7 +189,7 @@ Do not answer questions unrelated to real estate or this platform.
     }));
 
     const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         ...chatHistory,

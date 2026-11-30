@@ -5,7 +5,7 @@ import generateToken from "../utils/generateToken.js";
 // Register User
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, number, role, address, password } = req.body;
+    const { name, email, number, address, password } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({ email });
@@ -22,7 +22,7 @@ export const registerUser = async (req, res) => {
       name,
       email,
       number,
-      role,
+      role: "customer", // Default role
       address,
       password: hashedPassword,
     });

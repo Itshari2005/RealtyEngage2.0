@@ -1,30 +1,23 @@
 import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
-import cors from "cors";
-import app from "./app.js";
-import connectDB from "./config/db.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Load environment variables
 dotenv.config({ path: path.join(__dirname, ".env") });
-connectDB();
+
+// Import application and database configuration
+const { default: app } = await import("./app.js");
+const { default: connectDB } = await import("./config/db.js");
 
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "https://realty-engage-f7v1nmcp3-hari-prashath-m-gs-projects.vercel.app"
-  ],
-  credentials: true
-}));
+// Connect to MongoDB
+await connectDB();
 
+// Start the server
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  //console.log("ENV TEST:", process.env.SENDER_EMAIL);
-
 });
-
-

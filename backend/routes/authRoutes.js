@@ -1,37 +1,80 @@
+
 import express from "express";
 import jwt from "jsonwebtoken";
+import { OAuth2Client } from "google-auth-library";
 import { loginUser, registerUser } from "../controllers/authController.js";
 import User from "../models/User.js";
 
 const router = express.Router();
 
+const googleClient = new OAuth2Client(
+  process.env.GOOGLE_CLIENT_ID
+);
+
 // Normal register & login routes
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 
-
+// Google login
 router.post("/google-login", async (req, res) => {
   try {
-    const { email, name } = req.body;
+    const { credential } = req.body;
 
-    if (!email) {
-      return res.status(400).json({ message: "Email is required" });
+    if (!credential) {
+      return res.status(400).json({
+        message: "Google credential is required",
+      });
     }
 
-    // Check if user exists
-    let user = await User.findOne({ email });
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(500).json({
+        message: "Google login is not configured",
+      });
+    }
 
-if (!user) {
-  user = new User({
-    name: name || "Google User",
-    email,
-    role: "customer", 
-    password: Math.random().toString(36).slice(-8),
-    number: "0000000000",
-  });
-  await user.save();
-}
+    // Verify Google credential
+    let payload;
 
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+
+      payload = ticket.getPayload();
+    } catch {
+      return res.status(401).json({
+        message: "Invalid Google credential",
+      });
+    }
+
+    // Check verified email
+    if (!payload?.email || !payload.email_verified) {
+      return res.status(401).json({
+        message: "Google email is not verified",
+      });
+    }
+
+    // Only trust Google-authoritative email addresses
+    if (
+      !payload.email.endsWith("@gmail.com") &&
+      !payload.hd
+    ) {
+      return res.status(403).json({
+        message: "Please sign in using email and password",
+      });
+    }
+
+    // Check if user already exists
+    const user = await User.findOne({
+      email: payload.email,
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User does not exist. Please register first.",
+      });
+    }
 
     // Generate JWT token
     const token = jwt.sign(
@@ -47,8 +90,11 @@ if (!user) {
       role: user.role,
     });
   } catch (error) {
-    console.error("Google login error:", error);
-    res.status(500).json({ message: "Google login failed" });
+    console.error("Google login error:", error.message);
+
+    res.status(500).json({
+      message: "Google login failed",
+    });
   }
 });
 

@@ -1,6 +1,19 @@
 import sgMail from "@sendgrid/mail";
 
-sgMail.setApiKey(process.env.SENDER_API_KEY);
+const emailEnabled = Boolean(process.env.SENDER_API_KEY);
+
+if (emailEnabled) {
+  sgMail.setApiKey(process.env.SENDER_API_KEY);
+}
+
+const sendMail = async (mailOptions) => {
+  if (!emailEnabled) {
+    console.log("Email sending temporarily disabled.");
+    return;
+  }
+
+  return await sgMail.send(mailOptions);
+};
 
 /* ------------------ SEND ENQUIRY EMAIL ------------------ */
 export const sendEnquiryEmail = async ({ to, name, projectName, message }) => {
@@ -82,13 +95,12 @@ export const sendEnquiryEmail = async ({ to, name, projectName, message }) => {
   </div>
 `;
 
-  await sgMail.send({
+  await sendMail({
     from: `"RealtyEngage" <${process.env.SENDER_EMAIL}>`,
     to,
     subject: "Your Enquiry Has Been Received ✔",
     html: htmlTemplate,
   });
-  console.log("📨 Mail SENT via SendGrid");
 };
 
 export const sendSupportUserEmail = async ({
@@ -156,13 +168,12 @@ export const sendSupportUserEmail = async ({
   </div>
   `;
 
-  await sgMail.send({
+  await sendMail({
     from: `"RealtyEngage Support" <${process.env.SENDER_EMAIL}>`,
     to,
     subject: "Your Support Ticket Has Been Created 🎫",
     html: htmlTemplate,
   });
-  console.log("📨 Mail SENT via SendGrid");
 };
 
 export const sendSupportAdminEmail = async ({
@@ -211,13 +222,12 @@ export const sendSupportAdminEmail = async ({
   </div>
   `;
 
-  await sgMail.send({
+  await sendMail({
     from: `"Support Alert" <${process.env.SENDER_EMAIL}>`,
     to: process.env.ADMIN_EMAIL,
     subject: "🚨 New Support Ticket Received",
     html: htmlTemplate,
   });
-  console.log("📨 Mail SENT via SendGrid");
 };
 
 export const sendPaymentUserEmail = async ({
@@ -289,13 +299,12 @@ export const sendPaymentUserEmail = async ({
   </div>
   `;
 
-  await sgMail.send({
+  await sendMail({
     from: `"RealtyEngage Accounts" <${process.env.SENDER_EMAIL}>`,
     to,
     subject: "Payment Recorded Successfully 💳",
     html: htmlTemplate,
   });
-  console.log("📨 Mail SENT via SendGrid");
 };
 
 export const sendPaymentAdminEmail = async ({
@@ -349,13 +358,12 @@ export const sendPaymentAdminEmail = async ({
   </div>
   `;
 
-  await sgMail.send({
+  await sendMail({
     from: `"Payment Alert" <${process.env.SENDER_EMAIL}>`,
     to: process.env.ADMIN_EMAIL,
     subject: "💰 New Payment Recorded",
     html: htmlTemplate,
   });
-  console.log("📨 Mail SENT via SendGrid");
 };
 
 export const sendMonthlyPaymentUserEmail = async ({
@@ -427,13 +435,12 @@ export const sendMonthlyPaymentUserEmail = async ({
   </div>
   `;
 
-  await sgMail.send({
+  await sendMail({
     from: `"RealtyEngage Accounts" <${process.env.SENDER_EMAIL}>`,
     to,
     subject: "Monthly Payment Received ✔",
     html: htmlTemplate,
   });
-  console.log("📨 Mail SENT via SendGrid");
 };
 
 export const sendMonthlyPaymentAdminEmail = async ({
@@ -487,11 +494,10 @@ export const sendMonthlyPaymentAdminEmail = async ({
   </div>
   `;
 
-  await sgMail.send({
+  await sendMail({
     from: `"Payment Alert" <${process.env.SENDER_EMAIL}>`,
     to: process.env.ADMIN_EMAIL,
     subject: "📩 Monthly Payment Received",
     html: htmlTemplate,
   });
-  console.log("📨 Mail SENT via SendGrid");
 };

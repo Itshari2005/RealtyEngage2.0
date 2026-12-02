@@ -14,6 +14,7 @@ const paymentSchema = new mongoose.Schema(
     },
 
     totalAmount: Number,
+    downPayment: { type: Number, min: 0 },
     paidAmount: { type: Number, default: 0 },
     pendingAmount: Number,
 

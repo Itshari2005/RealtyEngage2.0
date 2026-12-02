@@ -11,7 +11,7 @@ export const reserveToken = async (req, res) => {
   try {
     const { projectId, tokenAmount } = req.body;
 
-     // ✅ PREVENT DUPLICATE RESERVATION
+    // ✅ PREVENT DUPLICATE RESERVATION
     const existing = await Payment.findOne({
       customer: new mongoose.Types.ObjectId(req.user.id),
       project: new mongoose.Types.ObjectId(projectId),
@@ -140,17 +140,18 @@ export const createEMIPlan = async (req, res) => {
     const monthlyAmount = Math.ceil((totalAmount - downPayment) / months);
 
     const payment = await Payment.findOneAndUpdate(
-  { customer: req.user.id, project: projectId },
-  {
-    totalAmount,
-    months,
-    monthlyAmount,
-    paidAmount: downPayment,
-    pendingAmount: totalAmount - downPayment,
-    status: "partial",
-  },
-  { new: true, upsert: true }  // ⭐ ADD THIS
-);
+      { customer: req.user.id, project: projectId },
+      {
+        totalAmount,
+        months,
+        monthlyAmount,
+        downPayment,
+        paidAmount: downPayment,
+        pendingAmount: totalAmount - downPayment,
+        status: "partial",
+      },
+      { new: true, upsert: true, runValidators: true },
+    );
 
     await User.findByIdAndUpdate(req.user.id, {
       lifecycleStatus: "Booked",
@@ -161,8 +162,7 @@ export const createEMIPlan = async (req, res) => {
       user: req.user.id,
       message: "EMI plan created successfully",
       type: "payment",
-    }); 
-
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -177,8 +177,7 @@ export const settleFullPayment = async (req, res) => {
 
     const payment = await Payment.findById(paymentId);
 
-    if (!payment)
-      return res.status(404).json({ message: "Payment not found" });
+    if (!payment) return res.status(404).json({ message: "Payment not found" });
 
     if (payment.pendingAmount <= 0)
       return res.status(400).json({ message: "Already paid" });
@@ -198,9 +197,8 @@ export const settleFullPayment = async (req, res) => {
       message: "Full payment completed. You are now the owner 🎉",
       type: "payment",
     });
-    
-    res.json(payment);
 
+    res.json(payment);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -215,21 +213,17 @@ export const getPaymentAnalytics = async (req, res) => {
 
     const totalRevenue = payments.reduce(
       (sum, p) => sum + (p.paidAmount || p.tokenAmount || 0),
-      0
+      0,
     );
 
     const totalPending = payments.reduce(
       (sum, p) => sum + (p.pendingAmount || 0),
-      0
+      0,
     );
 
-    const emiActive = payments.filter(
-      (p) => p.status === "partial"
-    ).length;
+    const emiActive = payments.filter((p) => p.status === "partial").length;
 
-    const completed = payments.filter(
-      (p) => p.status === "paid"
-    ).length;
+    const completed = payments.filter((p) => p.status === "paid").length;
 
     res.json({
       totalRevenue,
@@ -305,7 +299,6 @@ export const verifyPayment = async (req, res) => {
         message: "Full payment completed online. You are now the owner 🎉",
         type: "payment",
       });
-
     } else {
       // EMI payment
       payment.paidAmount += amount;
@@ -331,11 +324,7 @@ export const verifyPayment = async (req, res) => {
 
     await payment.save();
     res.json({ success: true, payment });
-
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
-
-
-

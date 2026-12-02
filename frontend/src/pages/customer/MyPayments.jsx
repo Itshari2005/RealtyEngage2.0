@@ -23,7 +23,9 @@ export default function MyPayments() {
   const handleRazorpayPayment = async (paymentId, amount, type) => {
     try {
       // Step 1 — Create order
-      const { data: order } = await API.post("/payments/create-order", { amount });
+      const { data: order } = await API.post("/payments/create-order", {
+        amount,
+      });
 
       // Step 2 — Open Razorpay popup
       const options = {
@@ -31,7 +33,8 @@ export default function MyPayments() {
         amount: order.amount,
         currency: "INR",
         name: "RealtyEngage",
-        description: type === "full" ? "Full Payment Settlement" : "EMI Payment",
+        description:
+          type === "full" ? "Full Payment Settlement" : "EMI Payment",
         order_id: order.id,
         handler: async (response) => {
           try {
@@ -48,7 +51,7 @@ export default function MyPayments() {
             toast.success(
               type === "full"
                 ? "Full payment completed! 🎉"
-                : `EMI of ₹${amount} paid successfully!`
+                : `EMI of ₹${amount} paid successfully!`,
             );
             fetchPayments();
           } catch (error) {
@@ -65,46 +68,72 @@ export default function MyPayments() {
       const razorpay = new window.Razorpay(options);
       razorpay.open();
     } catch (error) {
-      toast.error(error.message || "Failed to initiate payment. Please try again.");
+      toast.error(
+        error.message || "Failed to initiate payment. Please try again.",
+      );
     }
   };
 
   const generateSchedule = (payment) => {
     const rows = [];
-    if (!payment.months || !payment.monthlyAmount) return rows;
-    const paidMonths = Math.floor(payment.paidAmount / payment.monthlyAmount);
-    for (let i = 1; i <= payment.months; i++) {
+
+    const months = Number(payment.months);
+    const monthlyAmount = Number(payment.monthlyAmount);
+    const paidAmount = Number(payment.paidAmount || 0);
+
+    const hasDownPayment =
+      payment.downPayment != null &&
+      Number.isFinite(Number(payment.downPayment));
+
+    const downPayment = hasDownPayment ? Number(payment.downPayment) : 0;
+
+    if (!months || monthlyAmount <= 0) return rows;
+
+    const emiPaidAmount = Math.max(0, paidAmount - downPayment);
+
+    const paidMonths =
+      payment.status === "paid"
+        ? months
+        : Math.min(months, Math.floor(emiPaidAmount / monthlyAmount));
+
+    for (let i = 1; i <= months; i++) {
       rows.push({
         month: i,
-        amount: payment.monthlyAmount,
+        amount: monthlyAmount,
         status: i <= paidMonths ? "Paid" : "Pending",
       });
     }
+
     return rows;
   };
 
   const generateTimeline = (payment) => {
     const items = [];
-    items.push({
-      label: "Down Payment",
-      amount:
-        payment.paidAmount -
-        payment.monthlyAmount *
-          Math.floor(
-            (payment.paidAmount - payment.downPayment) / payment.monthlyAmount
-          ),
-      status: "Paid",
-    });
-    const emiPaidCount = Math.floor(
-      (payment.paidAmount - payment.downPayment) / payment.monthlyAmount
-    );
-    for (let i = 1; i <= payment.months; i++) {
-      items.push({
-        label: `EMI Month ${i}`,
-        amount: payment.monthlyAmount,
-        status: i <= emiPaidCount ? "Paid" : "Pending",
-      });
+
+    const hasDownPayment =
+      payment.downPayment != null &&
+      Number.isFinite(Number(payment.downPayment));
+
+    if (hasDownPayment) {
+      const downPayment = Number(payment.downPayment);
+
+      if (downPayment > 0) {
+        items.push({
+          label: "Down Payment",
+          amount: downPayment,
+          status: "Paid",
+        });
+      }
     }
+
+    generateSchedule(payment).forEach((row) => {
+      items.push({
+        label: `EMI Month ${row.month}`,
+        amount: row.amount,
+        status: row.status,
+      });
+    });
+
     return items;
   };
 
@@ -137,7 +166,7 @@ export default function MyPayments() {
     doc.text(
       "This is a system-generated receipt. No signature required.",
       14,
-      doc.lastAutoTable.finalY + 10
+      doc.lastAutoTable.finalY + 10,
     );
 
     doc.save(`Receipt_${payment._id}.pdf`);
@@ -159,7 +188,9 @@ export default function MyPayments() {
 
               <p className="mt-2">Total: ₹{p.totalAmount || 0}</p>
               <p className="text-green-700">Paid: ₹{p.paidAmount || 0}</p>
-              <p className="text-yellow-700">Pending: ₹{p.pendingAmount || 0}</p>
+              <p className="text-yellow-700">
+                Pending: ₹{p.pendingAmount || 0}
+              </p>
               <p className="mt-2">
                 Status: <b>{p.status}</b>
               </p>
@@ -182,8 +213,12 @@ export default function MyPayments() {
                         : generateSchedule(p).slice(0, 6)
                       ).map((row) => (
                         <tr key={row.month}>
-                          <td className="border p-1 text-center">{row.month}</td>
-                          <td className="border p-1 text-center">₹{row.amount}</td>
+                          <td className="border p-1 text-center">
+                            {row.month}
+                          </td>
+                          <td className="border p-1 text-center">
+                            ₹{row.amount}
+                          </td>
                           <td
                             className={`border p-1 text-center font-semibold ${
                               row.status === "Paid"
@@ -217,7 +252,9 @@ export default function MyPayments() {
                 }
                 className="text-indigo-600 text-sm mt-2 hover:underline"
               >
-                {showTimelineId === p._id ? "Hide Timeline ▲" : "Show Timeline ▼"}
+                {showTimelineId === p._id
+                  ? "Hide Timeline ▲"
+                  : "Show Timeline ▼"}
               </button>
 
               {/* Payment Timeline */}
@@ -259,7 +296,6 @@ export default function MyPayments() {
 
               {/* ── ACTION BUTTONS ── */}
               <div className="mt-5 flex flex-col gap-3">
-
                 {/* Pay EMI via Razorpay */}
                 {p.pendingAmount > 0 && p.monthlyAmount && (
                   <button

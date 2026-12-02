@@ -18,11 +18,19 @@ export default function MaintenanceRequest() {
   const [message, setMessage] = useState("");
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleLocationSelect = (loc) => {
-    setForm({ ...form, location: loc });
+    setForm((prev) => ({
+      ...prev,
+      location: loc,
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -80,7 +88,17 @@ export default function MaintenanceRequest() {
         />
 
         {/* Optional map picker */}
-        <MapPicker onSelect={handleLocationSelect} />
+        <MapPicker
+          onSelectLocation={handleLocationSelect}
+          selectedLocation={form.location}
+        />
+
+        {form.location && (
+          <div className="text-sm text-gray-500">
+            <p>Latitude: {form.location.lat.toFixed(6)}</p>
+            <p>Longitude: {form.location.lng.toFixed(6)}</p>
+          </div>
+        )}
 
         <button
           type="submit"
@@ -90,9 +108,7 @@ export default function MaintenanceRequest() {
           {loading ? "Submitting..." : "Submit Request"}
         </button>
 
-        {message && (
-          <p className="mt-3 text-sm text-green-600">{message}</p>
-        )}
+        {message && <p className="mt-3 text-sm text-green-600">{message}</p>}
       </form>
     </div>
   );
